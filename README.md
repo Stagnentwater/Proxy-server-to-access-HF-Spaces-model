@@ -1,34 +1,89 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Voice Detection REST API (Vercel)
 
-## Getting Started
+Vercel-deployable REST API that accepts one Base64-encoded MP3 and classifies the voice as `AI_GENERATED` or `HUMAN` for these fixed languages:
 
-First, run the development server:
+- Tamil
+- English
+- Hindi
+- Malayalam
+- Telugu
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+This API calls the Hugging Face Space (Gradio) backend: `Stagnent-water/voice-detection-api`.
+
+## Endpoint
+
+`POST /api/voice-detection`
+
+### Headers
+
+- `Content-Type: application/json`
+- `x-api-key: <YOUR_SECRET_API_KEY>`
+
+### Body
+
+```json
+{
+	"language": "Tamil",
+	"audioFormat": "mp3",
+	"audioBase64": "SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU2LjM2LjEwMAAAAAAA..."
+}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Response (success)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```json
+{
+	"status": "success",
+	"language": "Tamil",
+	"classification": "AI_GENERATED",
+	"confidenceScore": 0.91,
+	"explanation": "Unnatural pitch consistency and robotic speech patterns detected"
+}
+```
 
-## Learn More
+### Response (error)
 
-To learn more about Next.js, take a look at the following resources:
+```json
+{
+	"status": "error",
+	"message": "Invalid API key or malformed request"
+}
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment Variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Copy `.env.example` to `.env.local`:
 
-## Deploy on Vercel
+```bash
+cp .env.example .env.local
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `VOICE_API_KEY` (required): expected value for the `x-api-key` header
+- `HF_SPACE_ID` (optional): defaults to `Stagnent-water/voice-detection-api`
+- `HF_TOKEN` (optional): only needed if the Space is private
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Then test:
+
+```bash
+curl -X POST http://localhost:3000/api/voice-detection \
+	-H "Content-Type: application/json" \
+	-H "x-api-key: sk_test_123456789" \
+	-d '{
+		"language": "English",
+		"audioFormat": "mp3",
+		"audioBase64": "<BASE64_MP3_HERE>"
+	}'
+```
+
+## Notes
+
+- The API forwards `audioBase64` as-is to the Hugging Face Space (no decoding/re-encoding).
+- Vercel has request payload limits; keep the Base64 MP3 reasonably small.
